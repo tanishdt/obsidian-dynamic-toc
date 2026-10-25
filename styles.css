@@ -1,0 +1,524 @@
+/* ==========================================================================
+   Dynamic Hover TOC for Obsidian
+   Crafted to look and feel exactly like Notion's Outline
+   Author: Tanish Vijayvargiya (https://github.com/tanishdt)
+   ========================================================================== */
+
+:root {
+  --nt-panel-width: 270px;
+  --nt-panel-bg: var(--background-secondary);
+  --nt-panel-bg-translucent: rgba(var(--background-secondary-rgb, 30, 30, 30), 0.88);
+  --nt-border: var(--background-modifier-border);
+  --nt-accent: var(--interactive-accent);
+  --nt-hover: var(--background-modifier-hover);
+  --nt-shadow: 0 10px 30px -4px rgba(0, 0, 0, 0.18), 0 4px 12px -2px rgba(0, 0, 0, 0.08);
+  --nt-radius: 10px;
+  --nt-font-size: 12.5px;
+  --nt-line-height: 1.45;
+}
+
+.theme-light {
+  --nt-panel-bg-translucent: rgba(255, 255, 255, 0.92);
+  --nt-shadow: 0 10px 28px -4px rgba(0, 0, 0, 0.10), 0 2px 8px -2px rgba(0, 0, 0, 0.04);
+}
+
+.theme-dark {
+  --nt-panel-bg-translucent: rgba(28, 28, 30, 0.90);
+  --nt-shadow: 0 12px 36px -4px rgba(0, 0, 0, 0.35), 0 4px 12px -2px rgba(0, 0, 0, 0.20);
+}
+
+/* Ensure the note content container allows relative positioning */
+.nt-toc-host {
+  position: relative !important;
+}
+
+/* --------------------------------------------------------------------------
+   Master Root Container
+   -------------------------------------------------------------------------- */
+.nt-toc-root {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 0;
+  z-index: 20;
+  pointer-events: none;
+  font-family: var(--font-interface);
+  user-select: none;
+}
+
+.nt-toc-root.is-empty {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Collapsed Trigger Area ("The Line / Minimap")
+   -------------------------------------------------------------------------- */
+.nt-toc-trigger {
+  position: absolute;
+  right: var(--nt-right, 8px);
+  pointer-events: auto;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 10px 6px 10px 18px; /* Generous hover hitbox */
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 21;
+}
+
+/* Top-Right position (Notion default) */
+.nt-toc-root[data-position="top"] .nt-toc-trigger {
+  top: 54px;
+}
+
+/* Center-Right position */
+.nt-toc-root[data-position="center"] .nt-toc-trigger {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* Fade trigger out when panel is expanded */
+.nt-toc-root.is-open .nt-toc-trigger {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(8px);
+}
+
+/* 1. Style: Notion Minimap (Horizontal dashed bars reflecting heading levels) */
+.nt-toc-minimap {
+  display: flex;
+  flex-direction: column;
+  gap: 3.5px;
+  align-items: flex-end;
+  padding: 4px;
+}
+
+.nt-toc-tick {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background-color: var(--text-faint);
+  opacity: 0.55;
+  transition: width 0.18s ease, background-color 0.18s ease, opacity 0.18s ease, transform 0.18s ease;
+}
+
+.nt-toc-tick[data-level="1"] { width: 18px; }
+.nt-toc-tick[data-level="2"] { width: 13px; }
+.nt-toc-tick[data-level="3"] { width: 9px; }
+.nt-toc-tick[data-level="4"] { width: 6px; }
+.nt-toc-tick[data-level="5"] { width: 5px; }
+.nt-toc-tick[data-level="6"] { width: 4px; }
+
+/* Active tick in minimap */
+.nt-toc-tick.is-active {
+  background-color: var(--interactive-accent);
+  opacity: 1;
+  height: 2.5px;
+  transform: scaleX(1.18);
+  transform-origin: right center;
+  box-shadow: 0 0 8px rgba(var(--interactive-accent-rgb, 120, 120, 255), 0.55);
+}
+
+.nt-toc-trigger:hover .nt-toc-tick {
+  opacity: 0.85;
+}
+
+/* 2. Style: Sleek Single Line */
+.nt-toc-line {
+  width: 3px;
+  height: 44px;
+  border-radius: 3px;
+  background-color: var(--text-faint);
+  opacity: 0.5;
+  margin-right: 2px;
+  transition: background-color 0.2s ease, opacity 0.2s ease, height 0.2s ease;
+}
+
+.nt-toc-trigger:hover .nt-toc-line {
+  background-color: var(--interactive-accent);
+  opacity: 1;
+  height: 52px;
+}
+
+/* 3. Style: Floating Pill Button */
+.nt-toc-pill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background-color: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  transition: color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.nt-toc-trigger:hover .nt-toc-pill-btn {
+  color: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+  transform: scale(1.05);
+}
+
+/* --------------------------------------------------------------------------
+   Expanded Floating Sidebar Panel
+   -------------------------------------------------------------------------- */
+.nt-toc-panel {
+  position: absolute;
+  right: var(--nt-right, 10px);
+  top: 14px;
+  max-height: calc(100% - 28px);
+  width: var(--nt-panel-width, 270px);
+  background-color: var(--nt-panel-bg-translucent);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--nt-border);
+  border-radius: var(--nt-radius);
+  box-shadow: var(--nt-shadow);
+  display: flex;
+  flex-direction: column;
+  z-index: 22;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(12px) scale(0.98);
+  transform-origin: right top;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.2s ease;
+}
+
+/* Open / Hover state */
+.nt-toc-root.is-open .nt-toc-panel {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0) scale(1);
+}
+
+/* When pinned */
+.nt-toc-panel.is-pinned {
+  border-color: var(--interactive-accent);
+}
+
+/* --------------------------------------------------------------------------
+   Header
+   -------------------------------------------------------------------------- */
+.nt-toc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 8px 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.nt-toc-header-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.nt-toc-header-icon {
+  display: flex;
+  align-items: center;
+  color: var(--text-muted);
+}
+
+.nt-toc-header-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-normal);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.nt-toc-badge {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background-color: var(--background-modifier-hover);
+  color: var(--text-muted);
+}
+
+.nt-toc-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nt-toc-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nt-toc-btn:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.nt-toc-btn.is-active {
+  color: var(--interactive-accent);
+  background-color: rgba(var(--interactive-accent-rgb, 120, 120, 255), 0.15);
+}
+
+/* --------------------------------------------------------------------------
+   Search Filter (Optional / Auto for large notes)
+   -------------------------------------------------------------------------- */
+.nt-toc-search-container {
+  padding: 6px 10px 4px 10px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.nt-toc-search-icon {
+  color: var(--text-faint);
+  display: flex;
+  align-items: center;
+}
+
+.nt-toc-search-input {
+  width: 100%;
+  font-size: 11.5px;
+  padding: 4px 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-normal);
+  font-family: inherit;
+}
+
+.nt-toc-search-input::placeholder {
+  color: var(--text-faint);
+}
+
+/* --------------------------------------------------------------------------
+   Headings List & Hierarchy
+   -------------------------------------------------------------------------- */
+.nt-toc-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb-bg) transparent;
+}
+
+.nt-toc-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.nt-toc-list::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb-bg);
+  border-radius: 4px;
+}
+
+.nt-toc-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+  text-decoration: none;
+  color: var(--text-muted);
+  font-size: var(--nt-font-size);
+  line-height: var(--nt-line-height);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.nt-toc-item:hover {
+  background-color: var(--nt-hover);
+  color: var(--text-normal);
+}
+
+/* Font weight by heading hierarchy */
+.nt-toc-item[data-level="1"] {
+  font-weight: 600;
+  color: var(--text-normal);
+  font-size: 13px;
+}
+
+.nt-toc-item[data-level="2"] {
+  font-weight: 500;
+  font-size: 12.5px;
+}
+
+.nt-toc-item[data-level="3"] {
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.nt-toc-item[data-level="4"],
+.nt-toc-item[data-level="5"],
+.nt-toc-item[data-level="6"] {
+  font-weight: 400;
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+
+/* Indent Guidelines (Subtle vertical tree guide lines) */
+.nt-toc-root.with-guides .nt-toc-item:not([data-relative-level="0"])::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--indent-padding) - 6px);
+  width: 1px;
+  background-color: var(--background-modifier-border);
+  opacity: 0.6;
+}
+
+/* Bullet / Prefix */
+.nt-toc-prefix {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 10px;
+  color: var(--text-faint);
+}
+
+.nt-toc-dot {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: currentColor;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.nt-toc-item[data-level="1"] .nt-toc-dot {
+  width: 5px;
+  height: 5px;
+}
+
+.nt-toc-item[data-level="2"] .nt-toc-dot {
+  width: 4px;
+  height: 4px;
+}
+
+.nt-toc-item[data-level="3"] .nt-toc-dot {
+  width: 3.5px;
+  height: 3.5px;
+}
+
+/* Heading Text */
+.nt-toc-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Active Heading Highlight */
+.nt-toc-item.is-active {
+  color: var(--interactive-accent);
+  background-color: rgba(var(--interactive-accent-rgb, 120, 120, 255), 0.12);
+  font-weight: 600 !important;
+}
+
+.nt-toc-item.is-active .nt-toc-dot {
+  background-color: var(--interactive-accent);
+  transform: scale(1.3);
+}
+
+.nt-toc-item.is-active::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 5px;
+  bottom: 5px;
+  width: 3px;
+  border-radius: 2px;
+  background-color: var(--interactive-accent);
+}
+
+/* Empty State */
+.nt-toc-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--text-faint);
+  font-size: 12px;
+  font-style: italic;
+}
+
+/* --------------------------------------------------------------------------
+   Footer / Reading Progress
+   -------------------------------------------------------------------------- */
+.nt-toc-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-top: 1px solid var(--background-modifier-border);
+  font-size: 10.5px;
+  color: var(--text-faint);
+  background: rgba(var(--background-secondary-rgb, 30, 30, 30), 0.3);
+  flex-shrink: 0;
+}
+
+.nt-toc-progress-track {
+  flex: 1 1 auto;
+  height: 3px;
+  background-color: var(--background-modifier-border);
+  border-radius: 2px;
+  margin-right: 8px;
+  overflow: hidden;
+}
+
+.nt-toc-progress-bar {
+  height: 100%;
+  width: 0%;
+  background-color: var(--interactive-accent);
+  border-radius: 2px;
+  transition: width 0.15s ease;
+}
+
+.nt-toc-progress-text {
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Target Heading Pulse Animation (In Document)
+   -------------------------------------------------------------------------- */
+@keyframes notion-heading-pulse {
+  0% {
+    background-color: rgba(var(--interactive-accent-rgb, 120, 120, 255), 0.35);
+    outline: 2px solid var(--interactive-accent);
+    border-radius: 4px;
+  }
+  60% {
+    background-color: rgba(var(--interactive-accent-rgb, 120, 120, 255), 0.12);
+    outline: 2px solid transparent;
+  }
+  100% {
+    background-color: transparent;
+    outline: 2px solid transparent;
+  }
+}
+
+.notion-toc-target-pulse {
+  animation: notion-heading-pulse 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}

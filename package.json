@@ -1,0 +1,34 @@
+{
+  "name": "obsidian-dynamic-toc",
+  "version": "1.0.0",
+  "description": "Floating, Notion-style Table of Contents for Obsidian with hover expansion, indented tree guidelines, pin mode, instant search, and real-time scroll tracking.",
+  "main": "main.js",
+  "scripts": {
+    "version": "node version-bump.mjs && git add manifest.json versions.json"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "table-of-contents",
+    "toc",
+    "outline",
+    "notion",
+    "minimap",
+    "hover-toc",
+    "navigation",
+    "headings",
+    "productivity",
+    "scrollspy",
+    "reading-progress"
+  ],
+  "author": "Tanish Vijayvargiya (https://github.com/tanishdt)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tanishdt/obsidian-dynamic-toc.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tanishdt/obsidian-dynamic-toc/issues"
+  },
+  "homepage": "https://github.com/tanishdt/obsidian-dynamic-toc#readme"
+}

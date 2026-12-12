@@ -206,3 +206,7 @@ Contributions, bug reports, and feature suggestions are welcome!
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
 
 Developed with ❤️ by [Tanish Vijayvargiya](https://github.com/tanishdt) • [Website](https://tanish.digital)
+
+## Usage guide
+
+[Search headings in long notes](https://tools.tanish.digital/blog/obsidian/obsidian-dynamic-toc/search-headings-in-long-notes/). Shows how to jump between sections of a long note.

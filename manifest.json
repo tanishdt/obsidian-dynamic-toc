@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "minAppVersion": "0.15.0",
   "description": "Floating Notion-style Table of Contents that expands smoothly on hover with indented hierarchy, pin mode, live search, and real-time scroll tracking.",
-  "author": "Tanish Vijayvargiya",
-  "authorUrl": "https://tanish.digital",
+  "author": "Tanish Vijay",
+  "authorUrl": "https://tanish.digital/",
   "fundingUrl": "https://tanish.digital",
   "isDesktopOnly": false
 }

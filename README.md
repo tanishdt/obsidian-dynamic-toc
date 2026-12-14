@@ -28,6 +28,8 @@
 
 ---
 
+Use this plugin for searchable heading navigation inside Markdown notes. For an outline you can reorder and nest on a Canvas board, see [Notion TOC for Canvas](https://github.com/tanishdt/obsidian-canvas-toc#readme).
+
 ## 💡 Why Dynamic Hover TOC?
 
 Standard document outlines in Obsidian either eat up precious screen space in the right sidebar, or require static markdown code blocks (`table-of-contents`) that clutter your note canvas and do not follow your reading scroll.
